@@ -4,6 +4,8 @@ audio stream. Band layout and smoothing follow cava."""
 from __future__ import annotations
 
 import math
+import os
+import select
 import shutil
 import struct
 import subprocess
@@ -17,8 +19,13 @@ from typing import Callable
 OWN_CLIENT_NAMES = ("ytwidget", "ytwidget-video")
 
 # How often to re-check that the stream we are recording is still the one we
-# want, while it is producing audio.
+# want. Runs in silence too, not only while audio arrives.
 STREAM_POLL_SECONDS = 1.5
+
+# A recorder attached to a playing (uncorked) stream always gets samples. No
+# samples for this long means the capture lost its link, for example after the
+# stream was moved to another sink, so the recorder is restarted.
+STALL_SECONDS = 2.0
 
 # Band layout and smoothing follow cava (github.com/karlstav/cava), the
 # reference implementation for this kind of bar display.
@@ -236,6 +243,33 @@ def _sink_monitors() -> dict[str, str]:
     return monitors
 
 
+def own_stream_state() -> tuple[str, str, bool] | None:
+    """(sink input index, monitor source, corked) for this plugin's own playback."""
+    listing = _pactl("list", "sink-inputs")
+    if not listing:
+        return None
+    monitors = _sink_monitors()
+    index = sink = name = ""
+    corked = False
+    for raw in listing.splitlines() + ["Sink Input #"]:
+        line = raw.strip()
+        if line.startswith("Sink Input #"):
+            if index and name in OWN_CLIENT_NAMES:
+                monitor = monitors.get(sink, "")
+                if monitor:
+                    return index, monitor, corked
+            index = line[len("Sink Input #"):].strip()
+            sink = name = ""
+            corked = False
+        elif line.startswith("Sink:"):
+            sink = line.split(":", 1)[1].strip()
+        elif line.startswith("Corked:"):
+            corked = line.split(":", 1)[1].strip() == "yes"
+        elif line.startswith("application.name"):
+            name = line.split("=", 1)[1].strip().strip('"')
+    return None
+
+
 def find_own_stream() -> tuple[str, str] | None:
     """(sink input index, monitor source) for this plugin's own playback.
 
@@ -249,30 +283,8 @@ def find_own_stream() -> tuple[str, str] | None:
     normal state, not an error: mpv closes its audio output between tracks and
     while idle, and the sink input disappears with it.
     """
-    listing = _pactl("list", "sink-inputs")
-    if not listing:
-        return None
-    monitors = _sink_monitors()
-    index = ""
-    sink = ""
-    name = ""
-    # The trailing sentinel flushes the final block, which has no header after
-    # it to trigger the check.
-    for raw in listing.splitlines() + ["Sink Input #"]:
-        line = raw.strip()
-        if line.startswith("Sink Input #"):
-            if index and name in OWN_CLIENT_NAMES:
-                monitor = monitors.get(sink, "")
-                if monitor:
-                    return index, monitor
-            index = line[len("Sink Input #"):].strip()
-            sink = ""
-            name = ""
-        elif line.startswith("Sink:"):
-            sink = line.split(":", 1)[1].strip()
-        elif line.startswith("application.name"):
-            name = line.split("=", 1)[1].strip().strip('"')
-    return None
+    state = own_stream_state()
+    return (state[0], state[1]) if state else None
 
 
 class SpectrumTap:
@@ -324,7 +336,7 @@ class SpectrumTap:
             self.levels = [0.0] * NUM_BANDS
         self.on_levels(self.snapshot())
 
-    def _spawn(self) -> tuple[subprocess.Popen[bytes], str] | None:
+    def _spawn(self) -> tuple[subprocess.Popen[bytes], str, str] | None:
         stream = find_own_stream()
         if stream is None:
             return None
@@ -342,7 +354,7 @@ class SpectrumTap:
             )
         except OSError:
             return None
-        return proc, index
+        return proc, index, monitor
 
     def _loop(self) -> None:
         chunk = HOP * 4
@@ -355,39 +367,51 @@ class SpectrumTap:
                 self._silence()
                 self._stop.wait(0.5)
                 continue
-            proc, index = spawned
+            proc, index, monitor = spawned
             self._proc = proc
+            fd = proc.stdout.fileno()
+            pending = b""
             window = [0.0] * WINDOW
             next_check = time.monotonic() + STREAM_POLL_SECONDS
+            last_data = time.monotonic()
             try:
                 while not self._stop.is_set():
-                    raw = proc.stdout.read(chunk)
-                    if not raw:
-                        break
-                    count = len(raw) // 4
-                    if count <= 0:
-                        continue
-                    samples = list(struct.unpack("<" + "f" * count, raw[:count * 4]))
-                    # Shift the window forward by however much arrived, keeping
-                    # it exactly WINDOW long so the FFT stays radix-2.
-                    window = (window + samples)[-WINDOW:]
-                    raw = analyze_raw(window)
-                    try:
-                        self.on_raw(raw)
-                    except Exception:
-                        pass
-                    with self._lock:
-                        self.levels = self._smoother.process(raw, silent=max(raw) <= 0.0)
-                    self.on_levels(self.snapshot())
-                    # mpv tears down and rebuilds its audio output between
-                    # tracks, so the sink input we are recording gets a new
-                    # index. Re-resolve periodically and respawn onto the new
-                    # one instead of recording a stream that is no longer ours.
+                    # Never block on the pipe: a recorder that lost its link
+                    # sends nothing, and a blocking read would wait forever
+                    # without ever reaching the stream check below.
+                    ready, _, _ = select.select([fd], [], [], 0.5)
                     now = time.monotonic()
+                    if ready:
+                        data = os.read(fd, chunk)
+                        if not data:
+                            break
+                        last_data = now
+                        pending += data
+                        count = len(pending) // 4
+                        if count > 0:
+                            frame, pending = pending[:count * 4], pending[count * 4:]
+                            samples = list(struct.unpack("<" + "f" * count, frame))
+                            # Shift the window forward by however much arrived, keeping
+                            # it exactly WINDOW long so the FFT stays radix-2.
+                            window = (window + samples)[-WINDOW:]
+                            raw = analyze_raw(window)
+                            try:
+                                self.on_raw(raw)
+                            except Exception:
+                                pass
+                            with self._lock:
+                                self.levels = self._smoother.process(raw, silent=max(raw) <= 0.0)
+                            self.on_levels(self.snapshot())
+                    # mpv tears down and rebuilds its audio output between
+                    # tracks (new index), and the stream can be moved to another
+                    # sink (new monitor). Respawn onto whatever is current, and
+                    # restart a recorder that went quiet while the stream plays.
                     if now >= next_check:
                         next_check = now + STREAM_POLL_SECONDS
-                        current = find_own_stream()
-                        if current is None or current[0] != index:
+                        current = own_stream_state()
+                        if current is None or current[0] != index or current[1] != monitor:
+                            break
+                        if not current[2] and now - last_data > STALL_SECONDS:
                             break
             finally:
                 try:

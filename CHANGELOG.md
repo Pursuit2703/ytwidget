@@ -6,6 +6,14 @@ history is in `git log`.
 
 ## [Unreleased]
 
+### Fixed
+
+- Spectrum went dead after the playback stream moved to another sink (for example when
+  a surround toggle routes it through a virtual sink): the recorder lost its link and a
+  blocking read waited forever. Reads now time out, the stream is re-checked every 1.5 s
+  even in silence, and the recorder restarts when the stream changes sink or goes quiet
+  while playing.
+
 ### Added
 
 - Karaoke mode (K, the mic in the player bar, the Karaoke button on the
