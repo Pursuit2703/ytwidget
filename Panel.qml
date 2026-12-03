@@ -86,6 +86,8 @@ Item {
   // ---- layout steps, from the window's width (in zoomed pixels) ----
   readonly property real winW: window.width / root.zoom
   readonly property bool wide: winW >= Style.space(1100)
+  // The right pane (queue / now playing / equaliser) is on screen.
+  readonly property bool paneShown: wide && !paneHidden && !barOnly
   readonly property bool sidebarFull: winW >= Style.space(760)
   readonly property bool compact: winW < Style.space(560)
   readonly property bool railOnly: !sidebarFull && !compact
@@ -703,6 +705,24 @@ Item {
         scale: root.zoom
         transformOrigin: Item.TopLeft
 
+      // The window's close button: always the top-right corner of the window,
+      // over the right pane when that is showing, else over the main pane.
+      FlatButton {
+        z: 20
+        visible: !root.barOnly
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.topMargin: Style.space(8) + (root.paneShown ? Style.space(16)
+          : Style.space(root.compact ? 14 : 20) + Style.space(5))
+        anchors.rightMargin: Style.space(8) + Style.space(root.paneShown ? 16 : (root.compact ? 14 : 20))
+        buttonSize: Style.space(root.paneShown ? 30 : 36)
+        iconText: root.iconClose
+        foreground: root.fgDim
+        accent: root.accent
+        tooltipText: "Close (Esc)"
+        onClicked: root.close()
+      }
+
       ColumnLayout {
         anchors.fill: parent
         anchors.margins: Style.space(8)
@@ -959,22 +979,6 @@ Item {
               }
             }
 
-            // Close sits in the top-right corner, like a window's own close
-            // button, at every window size.
-            FlatButton {
-              z: 10
-              anchors.top: parent.top
-              anchors.right: parent.right
-              anchors.topMargin: Style.space(root.compact ? 14 : 20) + Style.space(5)
-              anchors.rightMargin: Style.space(root.compact ? 14 : 20)
-              buttonSize: Style.space(36)
-              iconText: root.iconClose
-              foreground: root.fgDim
-              accent: root.accent
-              tooltipText: "Close (Esc)"
-              onClicked: root.close()
-            }
-
             ColumnLayout {
               anchors.fill: parent
               anchors.margins: Style.space(root.compact ? 14 : 20)
@@ -983,7 +987,9 @@ Item {
               // ---- search ----
               RowLayout {
                 Layout.fillWidth: true
-                Layout.rightMargin: Style.space(36 + 10)
+                // The window's close button sits over this corner unless the
+                // right pane is showing (then it sits over the pane).
+                Layout.rightMargin: root.paneShown ? 0 : Style.space(36 + 10)
                 spacing: Style.space(10)
 
                 Rectangle {
@@ -2034,6 +2040,7 @@ Item {
               spacing: Style.space(8)
               RowLayout {
                 Layout.fillWidth: true
+                Layout.rightMargin: Style.space(38)  // room for the window's close button
                 spacing: Style.space(8)
                 ColumnLayout {
                   Layout.fillWidth: true
@@ -2100,6 +2107,7 @@ Item {
 
               RowLayout {
                 Layout.fillWidth: true
+                Layout.rightMargin: Style.space(38)  // room for the window's close button
                 Text {
                   Layout.fillWidth: true
                   text: "Now playing"
@@ -2336,6 +2344,7 @@ Item {
               spacing: Style.space(12)
               RowLayout {
                 Layout.fillWidth: true
+                Layout.rightMargin: Style.space(38)  // room for the window's close button
                 spacing: Style.space(8)
                 Text {
                   Layout.fillWidth: true

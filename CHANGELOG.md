@@ -26,7 +26,9 @@ history is in `git log`.
   Clicking a result still leaves the card open.
 - The full player's close button moves to the top-right corner of the window, like other
   apps, and is shown at every window size. It used to sit in the sidebar header, on the
-  left, and only appeared in the search row on narrow windows.
+  left, and only appeared in the search row on narrow windows. On a wide window it sits over
+  the right pane, whose own "hide this pane" button moves left to make room, so the window
+  close is never mistaken for it.
 
 ### Fixed
 
