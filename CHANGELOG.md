@@ -6,6 +6,12 @@ history is in `git log`.
 
 ## [Unreleased]
 
+### Changed
+
+- The full player's close button moves to the top-right corner of the window, like other
+  apps, and is shown at every window size. It used to sit in the sidebar header, on the
+  left, and only appeared in the search row on narrow windows.
+
 ### Fixed
 
 - Spectrum went dead after the playback stream moved to another sink (for example when

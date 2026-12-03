@@ -755,15 +755,6 @@ Item {
                   font.bold: true
                   font.pixelSize: Style.font.body + 1
                 }
-                FlatButton {
-                  visible: root.sidebarFull
-                  buttonSize: Style.space(28)
-                  iconText: root.iconClose
-                  foreground: root.fgDim
-                  accent: root.accent
-                  tooltipText: "Close (Esc)"
-                  onClicked: root.close()
-                }
               }
 
               Repeater {
@@ -968,6 +959,22 @@ Item {
               }
             }
 
+            // Close sits in the top-right corner, like a window's own close
+            // button, at every window size.
+            FlatButton {
+              z: 10
+              anchors.top: parent.top
+              anchors.right: parent.right
+              anchors.topMargin: Style.space(root.compact ? 14 : 20) + Style.space(5)
+              anchors.rightMargin: Style.space(root.compact ? 14 : 20)
+              buttonSize: Style.space(36)
+              iconText: root.iconClose
+              foreground: root.fgDim
+              accent: root.accent
+              tooltipText: "Close (Esc)"
+              onClicked: root.close()
+            }
+
             ColumnLayout {
               anchors.fill: parent
               anchors.margins: Style.space(root.compact ? 14 : 20)
@@ -976,6 +983,7 @@ Item {
               // ---- search ----
               RowLayout {
                 Layout.fillWidth: true
+                Layout.rightMargin: Style.space(36 + 10)
                 spacing: Style.space(10)
 
                 Rectangle {
@@ -1085,15 +1093,6 @@ Item {
                   accent: root.accent
                   tooltipText: "Show the now playing pane"
                   onClicked: root.paneHidden = false
-                }
-                FlatButton {
-                  visible: !root.sidebarFull
-                  buttonSize: Style.space(36)
-                  iconText: root.iconClose
-                  foreground: root.fgDim
-                  accent: root.accent
-                  tooltipText: "Close (Esc)"
-                  onClicked: root.close()
                 }
               }
 
