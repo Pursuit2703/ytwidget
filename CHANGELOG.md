@@ -22,6 +22,8 @@ history is in `git log`.
 
 ### Changed
 
+- Pressing Enter on a search result in the mini card plays it and closes the card.
+  Clicking a result still leaves the card open.
 - The full player's close button moves to the top-right corner of the window, like other
   apps, and is shown at every window size. It used to sit in the sidebar header, on the
   left, and only appeared in the search row on narrow windows.

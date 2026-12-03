@@ -378,11 +378,13 @@ BarWidget {
   }
 
   // Enter plays whatever row is selected (the first one by default), so a
-  // search is type-then-Enter. Arrow keys move the selection.
+  // search is type-then-Enter. Arrow keys move the selection. Choosing a song
+  // with Enter also closes the card; clicking a row leaves it open.
   function playSelectedResult() {
     if (!ytService || miniSearchResults.length === 0) return
     var i = Math.max(0, Math.min(miniSelected, miniSearchResults.length - 1))
     playFromSearch(miniSearchResults[i])
+    popupOpen = false
   }
 
   // Search results take the pane over while they are up. Picking a tab or
