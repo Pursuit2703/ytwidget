@@ -6,6 +6,11 @@ history is in `git log`.
 
 ## [Unreleased]
 
+### Added
+
+- README documents a global search hotkey: `omarchy-shell shell summon omar.ytwidget '{}'`
+  opens the player with the search box focused and, unlike `toggle`, never closes it.
+
 ### Changed
 
 - The full player's close button moves to the top-right corner of the window, like other

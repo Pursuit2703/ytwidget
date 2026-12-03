@@ -195,3 +195,7 @@ From anywhere, add to `~/.config/hypr/bindings.lua`:
     o.bind("SUPER + ALT + A", "Music: play / pause", "playerctl -p mpv.ytwidget play-pause")
     o.bind("SUPER + ALT + Z", "Music: previous",     "playerctl -p mpv.ytwidget previous")
     o.bind("SUPER + ALT + X", "Music: next",         "playerctl -p mpv.ytwidget next")
+    o.bind("SUPER + ALT + Q", "Music: search",       "omarchy-shell shell summon omar.ytwidget '{}'")
+
+`summon` opens the player with the search box focused and never closes it if it
+is already open, unlike `toggle`.
