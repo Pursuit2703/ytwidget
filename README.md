@@ -172,7 +172,8 @@ MIT
 ## Keyboard
 
 Inside the card and the player, while the search box is not focused
-(`Esc` leaves the box, `/` goes back into it, `Esc` again closes):
+(in the full player `Esc` leaves the box, `/` goes back into it, `Esc` again closes; in the
+small card `Esc` closes it straight from the search box):
 
 | Key | Does |
 |---|---|

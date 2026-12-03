@@ -2049,7 +2049,7 @@ BarWidget {
           }
           Keys.onDownPressed: root.moveMiniSelection(1)
           Keys.onUpPressed: root.moveMiniSelection(-1)
-          Keys.onEscapePressed: function(event) { cardScope.forceActiveFocus(); event.accepted = true }
+          Keys.onEscapePressed: function(event) { root.popupOpen = false; event.accepted = true }
         }
       }
 

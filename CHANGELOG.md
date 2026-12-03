@@ -22,6 +22,8 @@ history is in `git log`.
 
 ### Changed
 
+- Esc in the mini card's search box closes the card straight away. It used to leave the
+  box first and needed a second Esc.
 - Pressing Enter on a search result in the mini card plays it and closes the card.
   Clicking a result still leaves the card open.
 - The full player's close button moves to the top-right corner of the window, like other
