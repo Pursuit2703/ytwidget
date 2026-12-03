@@ -330,6 +330,16 @@ BarWidget {
   // the popup can never be reopened again.
   function close() { popupOpen = false }
 
+  // `omarchy-shell omar.ytwidget.card open` from a hotkey: the mini card with
+  // its search box focused (opening it focuses the field), not the full player.
+  IpcHandler {
+    target: "omar.ytwidget.card"
+
+    function open(): void { root.popupOpen = true }
+    function close(): void { root.popupOpen = false }
+    function toggle(): void { root.popupOpen = !root.popupOpen }
+  }
+
   // Carries the mini card's search into the full player instead of opening it
   // on an empty Search tab: the query goes into its field and the rows the
   // card was already showing go with it, so the same results are on screen

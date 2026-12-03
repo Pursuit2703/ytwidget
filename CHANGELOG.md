@@ -16,8 +16,9 @@ history is in `git log`.
   track, next goes back to a newer one, and next on the newest track stops. A real queue or
   playlist keeps its own order. The walk reads a frozen copy of Recent, because starting a
   track moves it to the top and would otherwise bounce between two songs.
-- README documents a global search hotkey: `omarchy-shell shell summon omar.ytwidget '{}'`
-  opens the player with the search box focused and, unlike `toggle`, never closes it.
+- IPC target `omar.ytwidget.card` (`open`, `close`, `toggle`) for a search hotkey:
+  `omarchy-shell omar.ytwidget.card open` opens the mini card with the search box focused,
+  not the full player, and never closes a card that is already open.
 
 ### Changed
 
