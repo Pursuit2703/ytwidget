@@ -21,6 +21,7 @@ from typing import Any, Callable
 
 import audio_cache
 import vpn
+import play_history
 import yt_gate
 from play_history import video_id as item_video_id
 from spectrum import SpectrumTap
@@ -560,11 +561,16 @@ class QueuePlayer:
         runtime_dir: Path,
         on_change: Callable[[], None] | None = None,
         on_played: Callable[[dict], None] | None = None,
+        history: Callable[[], list[dict]] | None = None,
     ):
         self.mpv = Mpv(runtime_dir / "mpv.sock")
         self.resolver = StreamResolver()
         self.on_change = on_change or (lambda: None)
         self.on_played = on_played or (lambda _item: None)
+        # Recent, newest first. Next/previous walk it when there is no queue.
+        self.history = history or (lambda: [])
+        self._recent_trail: list[dict] | None = None
+        self._recent_expect = ""
         self.queue: list[dict] = []
         self.index = -1
         self.shuffle = False
@@ -948,8 +954,11 @@ class QueuePlayer:
 
     def next(self) -> None:
         self.note_activity()
+        sleeping = self._sleep_after == "track"
         if self._advance():
             self._play_current(start=True)
+        elif not sleeping and self._walk_recent(-1):
+            pass
         else:
             # Nothing to advance to. mpv is still playing the last track —
             # this is a button press, not an end-of-file — so clearing the
@@ -970,8 +979,30 @@ class QueuePlayer:
         elif self.repeat == "context" and self.queue:
             self.index = len(self.queue) - 1
             self._play_current(start=True)
-        else:
+        elif not self._walk_recent(1):
             self.seek(0)
+
+    def _walk_recent(self, step: int) -> bool:
+        """With no queue (a single track), step through Recent instead.
+
+        +1 goes to an older track, -1 to a newer one. A real queue keeps its
+        own order, so this does nothing when more than one track is queued.
+        """
+        if len(self.queue) > 1:
+            return False
+        current_id = item_video_id(self.current)
+        # Keep walking the same frozen trail while the playing track is the one
+        # the last step chose; anything else playing means a fresh start.
+        trail = self._recent_trail if current_id and current_id == self._recent_expect else None
+        rows, item = play_history.walk(trail, list(self.history()), current_id, step)
+        self._recent_trail = rows
+        if item is None:
+            return False
+        self._recent_expect = item_video_id(item)
+        self.queue = [dict(item)]
+        self.index = 0
+        self._play_current(start=True)
+        return True
 
     def seek(self, position_ms: int) -> None:
         if not self.mpv.running:

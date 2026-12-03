@@ -177,7 +177,7 @@ Inside the card and the player, while the search box is not focused
 | Key | Does |
 |---|---|
 | `Space` | play / pause |
-| `N` / `P` | next / previous |
+| `N` / `P` | next / previous (with nothing queued, they walk Recent: older / newer) |
 | `S` / `R` | shuffle / repeat |
 | `←` / `→` | seek -5 s / +5 s |
 | `↑` / `↓` | volume +5 / -5 |

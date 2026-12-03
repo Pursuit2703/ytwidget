@@ -100,6 +100,7 @@ class Backend:
             runtime_dir(),
             on_change=self._on_player_change,
             on_played=self._on_track_played,
+            history=lambda: self.local_history,
         )
         self.sub_lang = video_mod.DEFAULT_SUB_LANG
         self.video_max_height = video_mod.DEFAULT_MAX_HEIGHT

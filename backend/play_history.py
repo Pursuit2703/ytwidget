@@ -81,6 +81,33 @@ def remember(item: dict | None, existing: list[dict[str, Any]] | None = None,
     return rows
 
 
+def walk(trail: list[dict[str, Any]] | None, history: list[dict[str, Any]],
+         current_id: str, step: int) -> tuple[list[dict[str, Any]], dict[str, Any] | None]:
+    """Move through Recent from the track that is playing.
+
+    `step` is +1 for older (the previous button) and -1 for newer (next).
+    History reorders itself every time a track starts, so a walk would
+    ping-pong between two tracks if it read the live list. It reads a frozen
+    `trail` instead: pass the trail this returned last time while the walk
+    goes on, or None to freeze the current history. Returns the trail and the
+    track to play, or None when the walk runs off either end.
+    """
+    rows = list(trail) if trail else list(history)
+    ids = [video_id(row) for row in rows]
+    if current_id and current_id in ids:
+        position = ids.index(current_id)
+    elif current_id:
+        # Playing something history has not recorded: it counts as the newest.
+        rows.insert(0, {"videoId": current_id})
+        position = 0
+    else:
+        position = -1
+    target = position + step
+    if 0 <= target < len(rows):
+        return rows, rows[target]
+    return rows, None
+
+
 def clear(path: Path | None = None) -> list[dict[str, Any]]:
     """Forget every play. Returns the (empty) history."""
     save([], path)

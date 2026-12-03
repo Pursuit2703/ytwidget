@@ -8,6 +8,10 @@ history is in `git log`.
 
 ### Added
 
+- Next and previous walk through Recent when nothing is queued. Previous goes to an older
+  track, next goes back to a newer one, and next on the newest track stops. A real queue or
+  playlist keeps its own order. The walk reads a frozen copy of Recent, because starting a
+  track moves it to the top and would otherwise bounce between two songs.
 - README documents a global search hotkey: `omarchy-shell shell summon omar.ytwidget '{}'`
   opens the player with the search box focused and, unlike `toggle`, never closes it.
 
