@@ -36,6 +36,9 @@ exec /usr/bin/python3 "$lib_dir/server.py" "\$@"
 EOF
 chmod 755 "$bin_dir/ytwidget-server"
 
+# Hotkey controller: works when nothing is playing, unlike playerctl.
+install -m 755 -- "$source_root/scripts/ytwidget-ctl" "$bin_dir/ytwidget-ctl"
+
 install -m 644 -- "$source_root/systemd/ytwidget.service" "$unit_dir/ytwidget.service"
 install -m 644 -- "$source_root/systemd/ytwidget-selftest.service" "$unit_dir/ytwidget-selftest.service"
 install -m 644 -- "$source_root/systemd/ytwidget-selftest.timer" "$unit_dir/ytwidget-selftest.timer"

@@ -8,6 +8,10 @@ history is in `git log`.
 
 ### Added
 
+- `ytwidget-ctl toggle|play|pause|next|previous`, installed by `setup.sh`. Hotkeys built on
+  `playerctl` did nothing whenever mpv was not running (after the idle shutdown or a daemon
+  restart), because the player only shows up there while mpv runs. This talks to the daemon
+  directly and starts it if it is down.
 - Next and previous walk through Recent when nothing is queued. Previous goes to an older
   track, next goes back to a newer one, and next on the newest track stops. A real queue or
   playlist keeps its own order. The walk reads a frozen copy of Recent, because starting a

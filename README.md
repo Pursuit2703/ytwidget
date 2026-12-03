@@ -190,11 +190,11 @@ Inside the card and the player, while the search box is not focused
 | `F` | open the full player (card only) |
 | `K` | karaoke (full player); inside it `←`/`→` previous/next line, `[ ]` timing, `T` another match, `K`/`Esc` leave |
 
-From anywhere, add to `~/.config/hypr/bindings.lua`:
+From anywhere, add to `~/.config/hypr/bindings.lua`. `ytwidget-ctl` (installed by `setup.sh`) talks to the daemon, so the keys work even when nothing is playing and start the daemon if it is down. `playerctl` cannot: the player only appears there while mpv runs.
 
-    o.bind("SUPER + ALT + A", "Music: play / pause", "playerctl -p mpv.ytwidget play-pause")
-    o.bind("SUPER + ALT + Z", "Music: previous",     "playerctl -p mpv.ytwidget previous")
-    o.bind("SUPER + ALT + X", "Music: next",         "playerctl -p mpv.ytwidget next")
+    o.bind("SUPER + ALT + A", "Music: play / pause", "ytwidget-ctl toggle")
+    o.bind("SUPER + ALT + Z", "Music: previous",     "ytwidget-ctl previous")
+    o.bind("SUPER + ALT + X", "Music: next",         "ytwidget-ctl next")
     o.bind("SUPER + ALT + Q", "Music: search",       "omarchy-shell shell summon omar.ytwidget '{}'")
 
 `summon` opens the player with the search box focused and never closes it if it
