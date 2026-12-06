@@ -197,6 +197,8 @@ From anywhere, add to `~/.config/hypr/bindings.lua`. `ytwidget-ctl` (installed b
     o.bind("SUPER + ALT + Z", "Music: previous",     "ytwidget-ctl previous")
     o.bind("SUPER + ALT + X", "Music: next",         "ytwidget-ctl next")
     o.bind("SUPER + ALT + Q", "Music: search",       "omarchy-shell omar.ytwidget.card open")
+    o.bind("SUPER + ALT + equal", "Music: volume up",   "ytwidget-ctl volume-up",   { repeating = true })
+    o.bind("SUPER + ALT + minus", "Music: volume down", "ytwidget-ctl volume-down", { repeating = true })
 
 `omar.ytwidget.card open` opens the mini card (not the full player) with the search box
 focused and never closes it if it is already open. `close` and `toggle` exist too.

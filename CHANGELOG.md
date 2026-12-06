@@ -8,6 +8,9 @@ history is in `git log`.
 
 ### Added
 
+- `ytwidget-ctl volume-up` / `volume-down` change the player's own volume by 5 % a call, for
+  hotkeys. They read the current volume from the daemon and send `set_volume`, so no backend
+  change or restart is needed.
 - `ytwidget-ctl toggle|play|pause|next|previous`, installed by `setup.sh`. Hotkeys built on
   `playerctl` did nothing whenever mpv was not running (after the idle shutdown or a daemon
   restart), because the player only shows up there while mpv runs. This talks to the daemon

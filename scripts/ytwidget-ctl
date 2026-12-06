@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Control the YT Widget player from a hotkey.
 
-    ytwidget-ctl toggle | play | pause | next | previous
+    ytwidget-ctl toggle | play | pause | next | previous | volume-up | volume-down
 
 Talks to the backend daemon directly, so it works when nothing is playing.
 `playerctl` cannot: the player only shows up there while mpv is running, and
@@ -16,7 +16,8 @@ import sys
 import time
 from pathlib import Path
 
-COMMANDS = {"toggle", "play", "pause", "next", "previous"}
+COMMANDS = {"toggle", "play", "pause", "next", "previous", "volume-up", "volume-down"}
+VOLUME_STEP = 5
 
 
 def socket_path() -> Path:
@@ -43,30 +44,52 @@ def connect(path: Path, timeout: float = 8.0) -> socket.socket:
         time.sleep(0.1)
 
 
-def main(argv: list[str]) -> int:
-    if len(argv) != 2 or argv[1] not in COMMANDS:
-        print("usage: ytwidget-ctl " + " | ".join(sorted(COMMANDS)), file=sys.stderr)
-        return 2
-    client = connect(socket_path())
-    client.settimeout(15.0)
-    client.sendall((json.dumps({"v": 1, "id": 1, "command": argv[1]}) + "\n").encode())
+def read_frames(client: socket.socket):
     buffer = b""
     while True:
         chunk = client.recv(65536)
         if not chunk:
-            return 1
+            return
         buffer += chunk
         while b"\n" in buffer:
             raw, buffer = buffer.split(b"\n", 1)
             try:
-                message = json.loads(raw)
+                yield json.loads(raw)
             except ValueError:
                 continue
-            if message.get("type") == "response" and message.get("id") == 1:
-                if message.get("ok") is False or message.get("error"):
-                    print(message.get("message") or message, file=sys.stderr)
-                    return 1
-                return 0
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 2 or argv[1] not in COMMANDS:
+        print("usage: ytwidget-ctl " + " | ".join(sorted(COMMANDS)), file=sys.stderr)
+        return 2
+    action = argv[1]
+    client = connect(socket_path())
+    client.settimeout(15.0)
+    frames = read_frames(client)
+    request = {"v": 1, "id": 1, "command": action}
+    if action.startswith("volume-"):
+        # The daemon announces its state on connect; the volume step is
+        # relative to that.
+        volume = None
+        for message in frames:
+            state = message.get("state") if message.get("type") == "event" else None
+            if isinstance(state, dict) and "volume" in state:
+                volume = int(state["volume"])
+                break
+        if volume is None:
+            return 1
+        step = VOLUME_STEP if action == "volume-up" else -VOLUME_STEP
+        request = {"v": 1, "id": 1, "command": "set_volume",
+                   "volume": max(0, min(100, volume + step))}
+    client.sendall((json.dumps(request) + "\n").encode())
+    for message in frames:
+        if message.get("type") == "response" and message.get("id") == 1:
+            if message.get("ok") is False or message.get("error"):
+                print((message.get("error") or {}).get("message") or message, file=sys.stderr)
+                return 1
+            return 0
+    return 1
 
 
 if __name__ == "__main__":
